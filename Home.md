@@ -4,4 +4,4 @@ Welcome to the ELDependenci wiki!
 
 [javadocs](https://eric2788.github.io/ELDependenci)
 
-[擴充插件 | Addon plugins for ELDependenci](https://github.com/ELDEpendenci-Addons)
+[擴充插件 | Addon plugins for ELDependenci](https://github.com/ELDEpendenci)
