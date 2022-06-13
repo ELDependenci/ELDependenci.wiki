@@ -61,8 +61,8 @@ For spigot
 
 ```java
 @ELDBukkit(
-        registry = TesterRegistry.class, //指向註冊class
-        lifeCycle = TesterLifeCycle.class //指向生命週期class
+        registry = TesterRegistry.class, //point to registry class
+        lifeCycle = TesterLifeCycle.class //point to lifecycle class
 )
 public class ELDTester extends ELDBukkitPlugin {
 
@@ -80,21 +80,21 @@ public class ELDTester extends ELDBukkitPlugin {
 
 For bungee
 
-```
+```java
 @ELDBungee(
-        registry = TesterRegistry.class, //指向註冊class
-        lifeCycle = TesterLifeCycle.class //指向生命週期class
+        registry = TesterRegistry.class, //point to registry class
+        lifeCycle = TesterLifeCycle.class //point to lifecycle class
 )
 public class ELDTester extends ELDBungeePlugin {
 
     @Override
     public void bindServices(ServiceCollection serviceCollection) {
-        // 綁定服務, 實例及文件的地方
+        // binding service, configuration or singleton
     }
 
     @Override
     protected void manageProvider(BungeeManagerProvider provider) {
-        // 生命週期前的操作
+        // do before lifecycle
     }
 }
 ```
