@@ -14,7 +14,7 @@ box:
 
 can be mapped with
 
-```
+```java
 @Resource(locate = "config.yml") // locate your file
 public class TestConfig extends Configuration {
     public String name;
