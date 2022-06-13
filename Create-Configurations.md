@@ -314,5 +314,183 @@ public interface GroupConfig<T extends GroupConfiguration> {
 }
 ```
 
+you can also create a configuration data at runtime:
+
+```java
+@Commander(
+        name = "add",
+        description = "add book"
+)
+public class TestBookAddCommand implements CommandNode {
+
+
+    @InjectPool
+    private GroupConfig<Book> groupConfig;
+
+    @Inject
+    private ScheduleService scheduleService; // 如需使用異步，請自行實現
+
+    @Inject
+    private ELDTester plugin;
+
+    @CommandArg(order = 1)
+    private String id;
+
+    @CommandArg(order = 1, optional = true)
+    private String author = "unknown";
+
+    @Override
+    public void execute(CommandSender sender) {
+        Book book = new Book();
+        book.setId(id); // must set the id
+        book.title = "This is a title with id "+id;
+        book.author = author;
+        book.description = "book with id "+id;
+        book.contents = Arrays.asList("this", "is", "a", "content");
+
+        scheduleService
+                .runAsync(plugin, () -> groupConfig.save(book))
+                .thenRunSync(v -> sender.sendMessage("save completed")).join();
+    }
+}
+```
+
+and also do the pagination
+
+```java
+
+@Commander(
+        name = "page",
+        description = "pagination test for books"
+)
+public class TestBookPageCommand implements CommandNode {
+
+    // custom filter
+    private static final Predicate<Path> NO_START_WITH_B = path -> !path.getFileName().toString().startsWith("b");
+    private static final Predicate<Path> NO_START_WITH_A = path -> !path.getFileName().toString().startsWith("a");
+
+    @InjectPool
+    private GroupConfig<Book> groupConfig;
+
+    @Inject
+    private ScheduleService scheduleService;
+
+    @Inject
+    private ELDTester plugin;
+
+    @CommandArg(order = 1)
+    private int page;
+
+    @CommandArg(order = 2, optional = true)
+    private boolean showContent = false;
+
+    @CommandArg(order = 3, optional = true)
+    private int size = 10;
+
+    @Override
+    public void execute(CommandSender commandSender) {
+        int index = Math.max(0, page - 1);
+        groupConfig.fetch(); // reload folders
+        scheduleService.callAsync(plugin, () -> groupConfig.findAll(PageRequest.of(index, size, NO_START_WITH_B))) // 異步仍然需要自己實現
+                .thenRunSync(page -> {
+                    commandSender.sendMessage("page size: "+page.getContent().size());
+                    page.getContent().forEach(book -> commandSender.sendMessage(showContent ? book.toString() : book.getId()));
+                    // get the properties below via Page<T>
+                    commandSender.sendMessage(MessageFormat.format("page {0} / {1}, Total Elements: {2}", page.getCurrentPage()+1, page.getTotalPages(), page.getTotalElements()));
+                }).join();
+    }
+}
+```
+
+## Multi-Language Configuration
+
+assume you have two languages support
+
+Langs/en-us.yml
+```yaml
+prefix: "[ELD] "
+first: "This is the first message"
+second: "This is the second message"
+third: "This is the third message"
+```
+
+Langs/zh-tw.yml
+```yaml
+prefix: "[ELD] "
+first: "這是第一則信息"
+second: "這是第二則訊息"
+third: "這是第三則信息"
+```
+
+then you can use it like this
+
+```java
+@GroupResource(
+        folder = "Langs", // 語言文件的文件夾
+        preloads = {"en-us", "zh-tw"} // 複製這兩個文件從 jar 內到 插件資料夾
+)
+@DefaultLanguage("en-us") // 定義默認語言
+@Prefix(path = "prefix") // 定義prefix路徑
+public class TesterMultiLang extends GroupLangConfiguration {
+}
+```
+
+and register in the main class
+
+```java
+    @Override
+    public void bindServices(ServiceCollection serviceCollection) {
+        serviceCollection.addMultipleLanguages(TesterMultiLang.class); // register multi languages
+    }
+```
+
+### How to Use It?
+
+instead of using `GroupConfig<T>` from GroupConfiguration, here you will need to use `GroupLang<T>` to declare.
+
+```java
+@Commander(
+        name = "lang",
+        description = "test language command"
+)
+public class TestLanguageCommand implements CommandNode {
+
+    @InjectPool
+    private GroupLang<TesterMultiLang> multiLangGroupLang;
+
+    @CommandArg(order = 1)
+    private String language;
+
+    @Override
+    public void execute(CommandSender commandSender) {
+        Optional<TesterMultiLang> multiLangOpt = multiLangGroupLang.getByLocale(language);
+        if (multiLangOpt.isEmpty()){
+            commandSender.sendMessage("unknown language");
+            return;
+        }
+        var multiLang = multiLangOpt.get();
+        commandSender.sendMessage(multiLang.getLang().get("first"));
+        commandSender.sendMessage(multiLang.getLang().get("second"));
+        commandSender.sendMessage(multiLang.getLang().get("third"));
+    }
+}
+```
+
+the source code for `GroupLang<T>` for reference
+
+```java
+public interface GroupLang<T extends GroupLangConfiguration> {
+
+    Optional<T> getByLocale(String locale);
+
+    T getDefault();
+
+    void fetchById(String locale);
+
+    void fetch();
+
+}
+```
+
 
 
