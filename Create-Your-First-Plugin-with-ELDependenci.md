@@ -11,11 +11,11 @@ public class TesterRegistry implements ComponentsRegistry {
 
 
     @Override
-    public void registerCommand(CommandRegistry<CommandSender> commandRegistry) { //註冊指令
+    public void registerCommand(CommandRegistry<CommandSender> commandRegistry) { //register command here
     }
 
     @Override
-    public void registerListeners(ListenerRegistry<Listener> listenerRegistry) { //註冊監聽器
+    public void registerListeners(ListenerRegistry<Listener> listenerRegistry) { //register listener here
     }
 
 }
