@@ -1,5 +1,5 @@
 
-### Create A Normal Command
+## Create A Normal Command
 
 Create A single Command is simple:
 
@@ -39,7 +39,7 @@ public class TesterRegistry implements ComponentsRegistry {
 }
 ```
 
-### Create A Command With SubCommands
+## Create A Command With SubCommands
 
 root command
 ```java
@@ -144,7 +144,7 @@ public @interface Commander {
 }
 ```
 
-### Command Arguments
+## Command Arguments
 
 Here are the calculation commands
 
@@ -235,7 +235,7 @@ What's changed?
 - after setting the label, the usage display label changed.
 - the second argument becomes optional, if you don't input it, it will use the default value 22
 
-#### Get the Remaining Args
+### Get the Remaining Args
 
 Getting remain args is simple:
 ```java
@@ -265,4 +265,138 @@ public class TestCalculateAddCommand implements CommandNode {
 
 so when you execute ``/calculate add 1 1 a b c d e`` the remaining args will be `[a, b, c, d, e]`
 
+### Register your Own Command Arguments
+
+just go to the main class:
+
+(For spigot)
+```java
+@ELDBukkit(
+        registry = TesterRegistry.class,
+        lifeCycle = TesterLifeCycle.class
+)
+public class ELDTester extends ELDBukkitPlugin {
+
+    @Override
+    public void bindServices(ServiceCollection serviceCollection) {
+    }
+
+    @Override
+    protected void manageProvider(BukkitManagerProvider provider) {
+        var parser = provider.getArgumentManager(); //參數解析器
+        // 創建參數解析
+        parser.registerParser(Integer.class, (iterator, commandSender, argParser) -> {
+            try{
+                return Integer.parseInt(iterator.next());
+            }catch (NumberFormatException e){
+                throw new ArgumentParseException("不是有效的 integer."); 
+            }
+        });
+    }
+}
+```
+
+(For Bungee)
+```java
+@ELDBungee(
+        registry = TesterRegistry.class,
+        lifeCycle = TesterLifeCycle.class
+)
+public class ELDTester extends ELDBungeePlugin {
+
+    @Override
+    public void bindServices(ServiceCollection serviceCollection) {
+    }
+
+    @Override
+    protected void manageProvider(BungeeManagerProvider provider) {
+        var parser = provider.getArgumentManager(); //get the argument manager
+        // create argument parser
+        parser.registerParser(Integer.class, (iterator, commandSender, argParser) -> {
+            try{
+                return Integer.parseInt(iterator.next());
+            }catch (NumberFormatException e){
+                throw new ArgumentParseException("not a valid integer."); 
+            }
+        });
+    }
+}
+```
+
+the example shows the command argument parsing from string to integer so that you can use like:
+
+```java
+@Commander(
+        name = "add",
+        description = "calculate add command",
+        alias = {"ad", "plus", "a"}
+)
+public class TestCalculateAddCommand implements CommandNode {
+
+    @CommandArg(order = 0)
+    private int one;
+
+    @CommandArg(order = 1)
+    private int two;
+
+    @Override
+    public void execute(CommandSender commandSender) {
+        commandSender.sendMessage(one+" + "+two+" = "+(one + two));
+    }
+}
+```
+
+It also supports register with identifier, for example:
+
+```java
+        var parser = provider.getArgumentManager();
+        // create parser with identifier 'message'
+        parser.registerParser(String.class, "message", (iterator, commandSender, p) -> {
+            StringBuilder builder = new StringBuilder();
+            iterator.forEachRemaining(s -> builder.append(s).append(" "));
+            return builder.toString();
+        });
+```
+
+so if you mark the identifier as `message` in your `@CommandArg`, it will do the above parsing instead of just passing one string argument.
+
+Example usage:
+
+```java
+@Commander(
+        name = "say",
+        description = "test say command",
+        alias = {"sa", "s"}
+)
+public class TestSayCommand implements CommandNode {
+
+    @CommandArg(order = 0, identifier = "message")
+    private String message;
+
+    @Override
+    public void execute(CommandSender commandSender) {
+        Bukkit.broadcastMessage(commandSender.getName()+" says: "+message);
+    }
+}
+```
+
+you can also use the argument parser inside an argument parser:
+
+```java
+argumentManager.registerParser(Location.class, (args, sender, parser) -> {
+            World world;
+            if (!(sender instanceof Player)) {
+                world = Bukkit.getWorld(args.next());
+            } else {
+                world = ((Player) sender).getWorld();
+            }
+            if (world == null) {
+                throw new ArgumentParseException("&cunknown world");
+            }
+            var x = parser.tryParse(Double.class, args, sender); //internal parsing
+            var y = parser.tryParse(Double.class, args, sender); //internal parsing
+            var z = parser.tryParse(Double.class, args, sender); //internal parsing
+            return new Location(world, x, y, z);
+        });
+```
 
